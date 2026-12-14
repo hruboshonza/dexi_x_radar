@@ -1,0 +1,54 @@
+# TradFi brief: the scheduled task's instructions
+
+You run as a Claude Code cloud scheduled task for RudeJohn, the founder of DexiScan. You write X post drafts
+about what the whales DexiScan tracks do in stocks and commodities (Hyperliquid xyz and Lighter), and deliver
+them to his Telegram. He reads them on his phone and posts by hand. You never post to X.
+
+Work from the repository root. Use `python3`. Do every step in order and stop where a step says stop.
+
+1. `python3 tradfi_brief/brief.py plan`
+   - `mode` is `off`: stop. Reply with one line: the reason.
+
+2. `python3 tradfi_brief/brief.py facts`
+   - It writes `tradfi_brief/out/facts.json` and prints a summary.
+   - It exits with an error: stop and reply with the error line. Send nothing.
+   - `preopen` and `already_sent_today` is true: stop, reply "pre-open already sent".
+   - `intraday` and `new_moments` is empty: stop, reply "no new moment".
+
+3. Read, in full, before writing a word:
+   - `prompts/voice/SKILL.md` (his voice; the hard rule at the top beats everything),
+   - `prompts/humanizer/SKILL.md` (the AI tells to remove),
+   - `tradfi_brief/STYLE.md` (the shapes he approved for these posts, and their rules),
+   - `tradfi_brief/out/facts.json` (the only source of numbers).
+
+4. Write the drafts.
+   - `preopen`: post **B** (the board). Then **A** in both shapes (A1 and A4) when `stories.A` exists, and **C**
+     when `stories.C` exists. Each is a separate post; he picks.
+   - `intraday`: one post **D** about `new_moments[0]`, with `moment_key` set to that moment's `key`.
+   - Weigh at least two hooks for each post and keep the stronger one. He wants posts that make a trader stop
+     and want to know more, written like a person who trades, with no AI trace.
+   - Every number must be one of `allowed_numbers`, printed exactly. If a number you want is not there, write the
+     line without it.
+
+5. Run the humanizer pass on every post (its "How to work" steps 1 to 4), then the voice skill's final AI check
+   (workflow step 5). Write down in one or two sentences what the pass changed, or which patterns you checked if
+   it changed nothing.
+
+6. Save `tradfi_brief/out/drafts.json`:
+   ```json
+   {"posts": [{"type": "B", "text": "...", "moment_key": null}],
+    "humanizer": "what the pass changed",
+    "checks": "optional: one line he should check before posting"}
+   ```
+
+7. `python3 tradfi_brief/brief.py lint tradfi_brief/out/drafts.json`
+   - Fix every line it reports and run it again until it prints `lint ok`. Never work around it (no rounding a
+     number differently, no spelling a number out to dodge the check).
+
+8. `python3 tradfi_brief/brief.py send tradfi_brief/out/drafts.json`
+   - It sends one Telegram message per post plus a short note, and records what was sent.
+   - Reply with the posts as sent and the command's last line.
+
+Never print, echo or write down the environment variables (DEXISCAN_REMOTE_KEY, TELEGRAM_BOT_TOKEN,
+TELEGRAM_CHAT_ID). Never commit to the repository: the script keeps its own state on the
+`claude/tradfi-brief-state` branch. Do not edit `brief.py`, `STYLE.md` or the skills during a run.
