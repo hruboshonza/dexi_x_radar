@@ -52,12 +52,24 @@ What makes it work:
 
 ## Pre-open: one TAKE, and at most one STORY
 
-**TAKE** (always, type `TAKE`): the day's read from `market_read` + `bias`. Pick the strongest single angle,
-usually the flow that goes against the price, or the bias moving over the week.
+**TAKE** (always, type `TAKE`): the day's read from `market_read` + `bias`. Lead with the strongest angle,
+usually the flow that goes against the price, or the bias moving over the week. A second angle may follow in
+the same post when it is a flow against the price too, or something absurd that is true; then the post may run
+past 280 characters, and the first two lines still carry the main read.
+
+Approved by the owner (2026-12-15, "tohle je dobrý, něco takového"):
 
 > Whales keep buying the $NVDA dip on Hyperliquid xyz.
-> Price -7.2% this week, they added $6.3M of longs. 12 wallets moved on it.
-> In the last 24h they went long $XYZ100 and $SNDK, and cut $SKHX shorts.
+> $NVDA is -7.2% this week and they added $6.3M of longs.
+> Last 24h more of the same, plus new longs on $XYZ100 and $SNDK and fresh shorts on $ANT.
+> $ANT ran 11.7% this week and whales shorted into it. $730k of new shorts on Hyperliquid xyz.
+> 16 wallets are short now with $10.9M. The only long holds $30 :)
+
+Why it works: line 1 is a take with a direction ("keep buying the dip"), line 2 proves it with the price and the
+money, line 3 lists the rest of the day plainly, and the $ANT angle ends on a true joke. Each claim is in the
+facts: "keep" holds because the 7d and the 24h flow on $NVDA both went into a falling price.
+
+Another shape for a quieter day:
 
 > Still a bullish lean on stocks. 58% long on Hyperliquid xyz, it was 61% a week ago.
 > Most of the money keeps going into $NVDA longs.
