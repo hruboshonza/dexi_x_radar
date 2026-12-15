@@ -33,6 +33,16 @@ XB = {"cards": {
     "book": {"longs": [{"coin": "SP500", "value": 13_140_232, "count": 4}], "shorts": []},
     "adds": {"list": [{"coin": "EWY", "side": "short", "added": 1_777_846.9, "wallets": 2, "window_return_pct": -3.207},
                       {"coin": "SOXL", "side": "short", "added": 3425.1, "wallets": 2, "window_return_pct": -1.9}]},
+    "weekly": {"bias": {"start": 0.6103, "end": 0.5781}},
+    "accumulation7d": {"list": [
+        {"coin": "NVDA", "positioning_delta": 6_444_517.16, "long_added": 6_283_131.34, "short_added": 9_210.71,
+         "long_cut": 11_803.47, "short_cut": 182_400, "breadth": 12, "window_return_pct": -7.192},
+        {"coin": "GOLD", "positioning_delta": -3_800_062.32, "long_added": 9_455.63, "short_added": 0,
+         "long_cut": 3_809_517.94, "short_cut": 0, "breadth": 2, "window_return_pct": -1.246}]},
+    "accumulation": {"list": [
+        {"coin": "SKHX", "positioning_delta": 767_344.11, "long_added": 25_271.27, "short_added": 0, "long_cut": 65_050.68,
+         "short_cut": 807_123.52, "breadth": 4, "window_return_pct": -3.005},
+        {"coin": "TLT", "positioning_delta": 40_000, "long_added": 40_000, "breadth": 1, "window_return_pct": 0.1}]},
     "swing": {"losers": [
         {"coin": "DRAM", "side": "long", "value": 6_624_692, "upnl": -3_374_999, "entry": 60.25, "mark": 39.915, "lev": 20, "wallet": "0x519c…6a47"},
         {"coin": "SKHX", "side": "long", "value": 4_424_125, "upnl": -1_002_298, "entry": 1104.633, "mark": 900.6, "lev": 5, "wallet": "0x519c…6a47"},
@@ -83,13 +93,24 @@ class FactsTest(unittest.TestCase):
         self.assertEqual(f["board"][0]["ticker"], "NVDA")
         self.assertEqual(f["board"][0]["long_wallets"], "25")
         self.assertNotIn("_size", f["board"][0])
-        self.assertEqual([a["ticker"] for a in f["adds_24h_hl_xyz"]], ["EWY"])  # SOXL $3k is dust
+        r = f["market_read"]
+        self.assertEqual([a["ticker"] for a in r["adds_24h"]], ["EWY"])  # SOXL $3k is dust
+        self.assertEqual(r["week_bias"], {"week_ago_pct": "61%", "week_ago_side": "long", "now_pct": "58%", "now_side": "long"})
+        nv, gold = r["week_flows"]
+        self.assertEqual((nv["toward"], nv["net_usd"], nv["long_added"], nv["price_change"], nv["read"]),
+                         ("long", "$6.4M", "$6.3M", "-7.2%", "buying into a falling price"))
+        self.assertEqual((gold["toward"], gold["long_cut"], gold["read"], gold["mostly"]),
+                         ("short", "$3.8M", "following the price", "longs closing, few new shorts"))
+        self.assertEqual([x["ticker"] for x in r["day_flows"]], ["SKHX"])  # TLT $40k is below the floor
+        self.assertEqual(r["day_flows"][0]["mostly"], "shorts covering, few new longs")
         a = f["stories"]["A"]
         self.assertEqual((a["liq_price"], a["mark_price"], a["drop_to_liq"], a["avg_leverage_this_side"]),
                          ("6,834", "7,096", "3.7%", "48.7x"))
         self.assertEqual((a["wallets_same_side_hl_xyz"], a["same_side_usd_hl_xyz"]), ("4", "$13.1M"))
+        self.assertEqual(a["points_to_liq"], "262")
         c = f["stories"]["C"]
         self.assertEqual([l["ticker"] for l in c["legs"]], ["DRAM", "SKHX"])
+        self.assertEqual(c["legs"][0]["price_since_entry"], "-33.8%")
         self.assertEqual(c["themes"]["memory chips"], {"tickers": ["DRAM", "SKHX"], "position_usd": "$11.0M", "open_pnl": "-$4.4M"})
         self.assertNotIn("_size", f["moments_today"][0]["book_row"])
         for s in ("$70.3M", "6,834", "48.7x", "$1.8M", "60.25"):
@@ -103,6 +124,15 @@ class FactsTest(unittest.TestCase):
         self.assertEqual(len(brief.build_facts("intraday", SRC, seen, "2026-12-15")["new_moments"]), 1)
         full = {"days": {"2026-12-14": {"moments": ["a", "b", "c", "d"]}}}
         self.assertEqual(brief.build_facts("intraday", SRC, full, "2026-12-14")["new_moments"], [])
+
+
+class MomentFilterTest(unittest.TestCase):
+    def test_small_and_hedge_pairs_are_dropped(self):
+        hedge = [{"kind": "whale", "key": "perp:SP500", "side": "short", "v": {"now": 0, "d1": 583_348, "addr": "2814…6187"}},
+                 {"kind": "whale", "key": "perp:SPY", "side": "long", "v": {"now": 0, "d1": -582_195, "addr": "2814…6187"}}]
+        small = {"kind": "against", "key": "perp:EWY", "side": "long", "v": {"ret": -10.7, "wallets": 1, "pd": 66_034}}
+        signal = {"kind": "signal", "key": "perp:NVDA", "side": "long", "v": {"a": "NVDA", "net": 5}}
+        self.assertEqual(brief.postable_moments(hedge + [small, signal, MOMENT]), [signal, MOMENT])
 
 
 class LintTest(unittest.TestCase):

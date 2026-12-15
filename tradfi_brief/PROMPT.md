@@ -22,9 +22,10 @@ Work from the repository root. Use `python3`. Do every step in order and stop wh
    - `tradfi_brief/out/facts.json` (the only source of numbers).
 
 4. Write the drafts.
-   - `preopen`: post **B** (the board). Then **A** in both shapes (A1 and A4) when `stories.A` exists, and **C**
-     when `stories.C` exists. Each is a separate post; he picks.
-   - `intraday`: one post **D** about `new_moments[0]`, with `moment_key` set to that moment's `key`.
+   - These are market reads with an opinion that the data carries, never reports (STYLE.md, "What a post is").
+   - `preopen`: one **TAKE** from `market_read` and `bias`. Add one **STORY** only when `stories` clears the
+     bar in STYLE.md; otherwise the TAKE goes alone.
+   - `intraday`: one **FLOW** post about `new_moments[0]`, with `moment_key` set to that moment's `key`.
    - Weigh at least two hooks for each post and keep the stronger one. He wants posts that make a trader stop
      and want to know more, written like a person who trades, with no AI trace.
    - Every number must be one of `allowed_numbers`, printed exactly. If a number you want is not there, write the
@@ -36,7 +37,7 @@ Work from the repository root. Use `python3`. Do every step in order and stop wh
 
 6. Save `tradfi_brief/out/drafts.json`:
    ```json
-   {"posts": [{"type": "B", "text": "...", "moment_key": null}],
+   {"posts": [{"type": "TAKE", "text": "...", "moment_key": null}],
     "humanizer": "what the pass changed",
     "checks": "optional: one line he should check before posting"}
    ```

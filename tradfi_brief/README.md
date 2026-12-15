@@ -6,10 +6,10 @@ off. Nothing here is part of the radar service image (the Dockerfile copies `dex
 
 | When (New York time, US trading days) | Post | Data |
 |---|---|---|
-| the run between 08:00 and 09:29 | B board + A (A1, A4) + C story variants | `/api/dashboard` markets, `/api/xyz/positions/assets?venue=all`, `/api/x-brief/xyz`, `/api/x-brief` |
-| every run 09:30 to 16:00 | D, only for a Dashboard moment not sent today, at most 4 a day | `/api/dashboard` moments (stocks), the stock book |
+| the run between 08:00 and 09:29 | one TAKE (market read) + at most one STORY | `/api/dashboard` markets, `/api/xyz/positions/assets?venue=all`, `/api/x-brief/xyz`, `/api/x-brief` |
+| every run 09:30 to 16:00 | FLOW, only for a Dashboard moment not sent today (at least $250k, no hedge pairs), at most 4 a day | `/api/dashboard` moments (stocks), the stock book |
 
-Files: `PROMPT.md` (what the task does), `STYLE.md` (the shapes the owner approved), `brief.py` (time, data,
+Files: `PROMPT.md` (what the task does), `STYLE.md` (how the posts read, owner 2026-12-15), `brief.py` (time, data,
 number check, Telegram, state), `out/` (per run, not committed). State: branch `claude/tradfi-brief-state`,
 one file `sent.json` (last 7 days of sent moments), written by `brief.py send`.
 

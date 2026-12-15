@@ -36,6 +36,9 @@ STATE_BRANCH = "claude/tradfi-brief-state"
 STATE_FILE = "sent.json"
 STATE_KEEP_DAYS = 7
 MAX_INTRADAY_PER_DAY = 4
+MIN_MOMENT_USD = 250_000   # an intraday post needs real money behind the moment
+MIN_FLOW_USD = 100_000     # smallest add or flow a market read may name
+AGAINST_MOVE_PCT = 1.0     # price move (in %) that makes a flow "against the move"
 
 # NYSE full-day closures (nyse.com holiday calendar). Early closes (13:00 ET) are not modelled: an intraday run after
 # an early close finds no new moment more often than not, and a post then is harmless.
@@ -251,6 +254,7 @@ def stories(xb: dict, xc: dict, F: Facts) -> dict:
             "ticker": coin, "side": risk.get("side"), "position_usd": F.f(usd(num(risk["value"]))),
             "liq_price": F.f(price(num(risk["liq"]))), "mark_price": F.f(price(num(risk["mark"]))),
             "drop_to_liq": F.f(pct(num(risk["dist"]) * 100, signed=False)),
+            "points_to_liq": F.f(f"{abs(num(risk['mark']) - num(risk['liq'])):,.0f}"),
             "avg_leverage_this_side": F.f(lev(num(lev_coin[risk.get("side")]))) if lev_coin and lev_coin.get(risk.get("side")) else None,
             **_same_side(cards.get("book") or {}, coin, risk.get("side"), F),
             "venue": "Hyperliquid xyz", "meaning": VERIFIED_TICKERS.get(coin),
@@ -271,7 +275,8 @@ def stories(xb: dict, xc: dict, F: Facts) -> dict:
             legs.append({"ticker": r["coin"], "side": r.get("side"), "position_usd": F.f(usd(num(r.get("value")))),
                          "entry": F.f(price(num(r.get("entry")))), "mark": F.f(price(num(r.get("mark")))),
                          "open_pnl": F.f(("+" if num(r.get("upnl")) >= 0 else "-") + usd(num(r.get("upnl")))),
-                         "leverage": F.f(f"{num(r.get('lev')):.0f}x"), "meaning": VERIFIED_TICKERS.get(r["coin"])})
+                         "leverage": F.f(f"{num(r.get('lev')):.0f}x"), "meaning": VERIFIED_TICKERS.get(r["coin"]),
+                         "price_since_entry": F.f(pct((num(r.get("mark")) / num(r.get("entry")) - 1) * 100)) if num(r.get("entry")) else None})
         total = sum(num(r.get("value")) for r in rows)
         upnl = sum(num(r.get("upnl")) for r in rows)
         crypto = [r for r in ((((xc or {}).get("cards") or {}).get("swing") or {}).get("losers") or [])
@@ -293,6 +298,75 @@ def stories(xb: dict, xc: dict, F: Facts) -> dict:
     return out
 
 
+def _flow(item: dict, ret_key: str, F: Facts) -> dict:
+    """One accumulation row (x-brief, HL xyz) as a market read: which way the money moved and against what price."""
+    d = num(item.get("positioning_delta"))
+    ret = num(item.get(ret_key))
+    toward = "long" if d >= 0 else "short"
+    out = {"ticker": item.get("coin"), "toward": toward, "net_usd": F.f(usd(d)),
+           "wallets": F.f(str(int(num(item.get("breadth"))))), "price_change": F.f(pct(ret)),
+           "meaning": VERIFIED_TICKERS.get(item.get("coin"))}
+    for k in ("long_added", "long_cut", "short_added", "short_cut"):
+        if num(item.get(k)) >= 50_000:
+            out[k] = F.f(usd(num(item.get(k))))
+    if abs(ret) >= AGAINST_MOVE_PCT and (d > 0) != (ret > 0):
+        out["read"] = "buying into a falling price" if d > 0 else "selling into a rising price"
+    elif abs(ret) >= AGAINST_MOVE_PCT:
+        out["read"] = "following the price"
+    if toward == "long" and num(item.get("short_cut")) > num(item.get("long_added")):
+        out["mostly"] = "shorts covering, few new longs"
+    elif toward == "short" and num(item.get("long_cut")) > num(item.get("short_added")):
+        out["mostly"] = "longs closing, few new shorts"
+    return out
+
+
+def market_read(xb: dict, F: Facts) -> dict:
+    """What the whales did to the market, for a take: the week, the day, and where they pushed against price."""
+    cards = (xb or {}).get("cards") or {}
+    wk = cards.get("weekly") or {}
+    out = {"venue": "Hyperliquid xyz"}
+    b = wk.get("bias") or {}
+    if b.get("start") is not None and b.get("end") is not None:
+        s, e = num(b["start"]), num(b["end"])
+        out["week_bias"] = {"week_ago_pct": F.f(f"{abs(s) * 100:.0f}%"), "week_ago_side": "long" if s >= 0 else "short",
+                            "now_pct": F.f(f"{abs(e) * 100:.0f}%"), "now_side": "long" if e >= 0 else "short"}
+    week = [i for i in ((cards.get("accumulation7d") or {}).get("list") or []) if abs(num(i.get("positioning_delta"))) >= MIN_FLOW_USD]
+    out["week_flows"] = [_flow(i, "window_return_pct", F) for i in week[:5]]
+    day = [i for i in ((cards.get("accumulation") or {}).get("list") or []) if abs(num(i.get("positioning_delta"))) >= MIN_FLOW_USD]
+    out["day_flows"] = [_flow(i, "window_return_pct", F) for i in day[:6]]
+    adds = ((cards.get("adds") or {}).get("list") or [])
+    out["adds_24h"] = [{"ticker": a["coin"], "side": a["side"], "added_usd": F.f(usd(num(a["added"]))),
+                        "wallets": F.f(str(a["wallets"])), "price_change": F.f(pct(num(a["window_return_pct"]))),
+                        "meaning": VERIFIED_TICKERS.get(a["coin"])}
+                       for a in adds if num(a.get("added")) >= MIN_FLOW_USD][:6]
+    return out
+
+
+def _moment_usd(m: dict) -> float | None:
+    v = m.get("v") or {}
+    vals = [abs(num(v[k])) for k in ("now", "d1", "pd", "net") if k in v and m.get("kind") != "signal"]
+    return max(vals) if vals else None
+
+
+def postable_moments(moments: list) -> list:
+    """Drop moments too small to post and a wallet's offsetting pair (a hedge closed on both legs says nothing)."""
+    by_addr = defaultdict(set)
+    for m in moments:
+        a = (m.get("v") or {}).get("addr")
+        if a:
+            by_addr[a].add(m.get("side"))
+    out = []
+    for m in moments:
+        size = _moment_usd(m)
+        if size is not None and size < MIN_MOMENT_USD:
+            continue
+        a = (m.get("v") or {}).get("addr")
+        if a and len(by_addr[a]) > 1:
+            continue
+        out.append(m)
+    return out
+
+
 def build_facts(mode: str, src: dict, state: dict, today: str) -> dict:
     F = Facts()
     dash = src["dashboard"] or {}
@@ -300,7 +374,7 @@ def build_facts(mode: str, src: dict, state: dict, today: str) -> dict:
     by_t = {r["ticker"]: {k: v for k, v in r.items() if k != "_size"} for r in rows}
     facts = {"mode": mode, "date_et": today, "data_at": dash.get("at"),
              "sources": ["GET /api/dashboard (markets, moments)", "GET /api/xyz/positions/assets?venue=all (HL xyz + Lighter)"]}
-    moments = ((dash.get("moments") or {}).get("stocks")) or []
+    moments = postable_moments(((dash.get("moments") or {}).get("stocks")) or [])
     sent_today = set(((state.get("days") or {}).get(today) or {}).get("moments") or [])
     if mode == "preopen":
         xb, xc = src.get("xbrief_xyz") or {}, src.get("xbrief_crypto") or {}
@@ -308,11 +382,7 @@ def build_facts(mode: str, src: dict, state: dict, today: str) -> dict:
         facts["already_sent_today"] = bool(((state.get("days") or {}).get(today) or {}).get("preopen"))
         facts["bias"] = tradfi_bias(dash.get("markets") or {}, F)
         facts["board"] = [{k: v for k, v in r.items() if k != "_size"} for r in rows[:8]]
-        adds = ((xb.get("cards") or {}).get("adds") or {}).get("list") or []
-        facts["adds_24h_hl_xyz"] = [{"ticker": a["coin"], "side": a["side"], "added_usd": F.f(usd(num(a["added"]))),
-                                     "wallets": F.f(str(a["wallets"])), "price_change": F.f(pct(num(a["window_return_pct"]))),
-                                     "meaning": VERIFIED_TICKERS.get(a["coin"])}
-                                    for a in adds[:4] if num(a.get("added")) >= 250_000]
+        facts["market_read"] = market_read(xb, F)
         facts["stories"] = stories(xb, xc, F)
         facts["moments_today"] = [shape_moment(m, by_t, F) for m in moments[:8]]
     else:
@@ -404,8 +474,8 @@ def lint(drafts: dict, facts: dict) -> list[str]:
             if re.fullmatch(r"\d{1,2}", core) and int(core) <= 24:
                 continue  # small counts and windows (24h, 7 days) are words, not data
             problems.append(f"{tag}: number '{tok}' is not in facts.json")
-        if p.get("type") == "B" and re.search(r"\bpnl\b|in the red|losing", low):
-            problems.append(f"{tag}: the pre-open board shows no open PnL (owner 2026-12-14)")
+        if p.get("type") in ("B", "TAKE") and re.search(r"\bpnl\b|in the red|losing", low):
+            problems.append(f"{tag}: the market read shows no open PnL of the whole book (owner 2026-12-14)")
         head = "\n".join(t.splitlines()[:2])
         if len(head) > 280:
             problems.append(f"{tag}: first two lines are {len(head)} chars, the point must land before 'Show more' (280)")

@@ -1,88 +1,84 @@
-# TradFi brief: what the owner approved (2026-12-14)
+# TradFi brief: how these posts read (owner, 2026-12-15)
 
 Read this after `prompts/voice/SKILL.md` (his voice) and `prompts/humanizer/SKILL.md` (AI tells). Where they
-disagree, this file wins for TradFi posts. The examples are the shapes he signed off. Their numbers are from
-2026-12-14 and are never reused: every number in a post comes from today's `out/facts.json`.
+disagree, this file wins for TradFi posts. Numbers in the examples are from the day they were written and are
+never reused: every number in a post comes from today's `out/facts.json`.
 
-## Rules for every post
+## What a post is
 
-- English, for @DexiScan on X. Hook on line 1, and the first two lines carry the whole point.
-- Every number is a string from `facts.json` `allowed_numbers`, printed exactly (same rounding, same unit).
-  `brief.py lint` refuses anything else. Counts of wallets and dollars side by side where both exist.
-- Tickers as uppercase cashtags. Say what a ticker is only when `meaning` in the facts gives it, and only the
-  first time: "$SKHX (SK hynix)". Without `meaning` (for example $ANT, $SPCX) it is the cashtag alone.
-- Say where the data is from when it matters: "on xyz" (Hyperliquid xyz), "on Hyperliquid and Lighter".
-- No em or en dashes, no hashtags, no links (a link goes in a reply he writes), at most one emoji.
-- The post ends with punctuation, on the last fact. No moral, no summary, no forecast, no "we'll check",
-  no "we'll see", no two-sided kicker.
-- Psychological hooks are allowed and wanted: stakes (a liquidation price, a big number), specificity (one
-  wallet, one price), a real question the reader can answer for himself (A4). Every hook pays off in line 2
-  with a number. No bait, no threat ("if it breaks X they get wrecked").
-- Never tell anyone to buy or sell.
+A read of the market from DexiScan's data, the way a trader tells a friend what he sees. Not a report.
 
-## B: pre-open board (every US trading day, about an hour before the open)
+His verdict on the first drafts (tables of tickers, wallet counts and dollars on every line): "data hezky, ale
+uživatele to nechytne". This is the post he wrote himself the same day, and the target:
 
-Bias line first (dollars, the % and 24h ago), then one row per ticker: wallets long and short, the dollar side,
-leverage only when it is the story. Adds in the last 24h with the price move as the last rows.
-**No open PnL, no "under water", no losing totals** on the board (owner: it does not read well).
-
-> Whales on xyz go into the US open $70.8M net long. 54% long-biased, 56% 24h ago.
+> Some bullish bias for the stock market from last week, measured from Hyperliquid xyz. The majority of longs
+> went to $NVDA long positions. And as we look, last 24h were longed also $XYZ100, $SKHX, $SP500, $SNDK and $ANT.
 >
-> $NVDA 20 long, 2 short. $27.1M long
-> $SP500 4 long, 2 short. $13.1M long at 48.7x
-> $GOOGL 10 long, 2 short. $9.5M long
-> $ANT 10 short, 2 long. $9.6M short
-> $EWY 2 wallets added $2.2M of shorts in 24h, price -2.3%
-> $CL 2 wallets added $387k of longs, price +1.1%
+> On Dexi, we prioritize measurement for stocks and commodities for now. Crypto is in good shape if we're
+> speaking about our data and success rate. Price action is something totally different .)
 
-The board in the facts now covers Hyperliquid xyz and Lighter together (`board`, `bias`), so the opening line
-says "on Hyperliquid and Lighter" (or "the whales we track"), not "on xyz". Adds are HL xyz only
-(`adds_24h_hl_xyz`): say "on xyz" there. Pick the 4 to 6 rows with the most money or the clearest one-sidedness.
+What makes it work:
+- Line 1 is a take: where the whales lean and since when. The data is the proof behind it, not the post.
+- One or two numbers in the whole post. Tickers can come as a plain list.
+- It sounds like him: loose, a bit rough, a light joke.
 
-## A: one position near liquidation (pre-open, a story variant)
+## Rules
 
-From `stories.A`. Two shapes he liked, write both when the facts allow it:
+- One idea per post. Line 1 is the read, lines 2-3 the proof (one or two numbers, the tickers). At most two
+  dollar figures and one percentage per post; more numbers turn it back into a report.
+- The read must follow from the facts. `market_read` gives you the material:
+  - `week_bias` and `bias` (now vs 24h ago): which way the book leans and whether it moved.
+  - `week_flows` / `day_flows`: where the money went. `read` says when the flow went against the price
+    ("buying into a falling price" = dip buying) or with it. `mostly` says when a "long" flow is really shorts
+    covering, or a "short" flow is longs closing. Never claim dip buying, profit taking or capitulation that
+    these fields do not show.
+  - `adds_24h`: the plain list of what they added in 24h and on which side. A short add is a short: never list
+    it among the longs.
+- His own read in first person is fine when the data carries it: "I read it as dip buying", "Looks like they
+  trust $NVDA more than the chart does". Never his trades or positions, never a forecast, never buy or sell advice.
+  Never a line about DexiScan's plans or priorities: that line is his, he adds it himself.
+- Say where it is measured once: "on Hyperliquid xyz" for `market_read` and the stories, "on Hyperliquid and
+  Lighter" for `bias` and `board`.
+- Tickers as uppercase cashtags. Name what a ticker is only from `meaning`, once: "$SKHX (SK hynix)".
+- No em or en dashes, no hashtags, no links, at most one emoji (his: ":)", ".)", 😄, 🙂).
+- Endings: the last fact, a light joke that is true, or a real question the reader can answer. Never a moral, a
+  summary, a forecast, "we'll see" or a two-sided kicker.
+- No open PnL of the whole book, no "everyone is under water" (owner 2026-12-14). One wallet's PnL in a story is
+  fine, it is the story.
+- Hooks: weigh at least two hook types from the voice skill. What works: a take with a direction ("Whales keep
+  buying the $NVDA dip"), a contrast the data shows ("$NVDA -7.2% this week. Whales added $6.3M of longs"),
+  something absurd that is true ("16 wallets short $ANT. The only long holds $30 :)"), stakes (a liquidation
+  price), identity ("If you're long $NVDA here..."). The hook pays off in line 2.
 
-A1, straight:
-> One whale is long $12.9M of $SP500 on xyz.
-> A 3.8% drop liquidates it at 6,842. Mark is 7,114 now.
-> The $SP500 longs we track are heavily levered, 48.7x on average.
+## Pre-open: one TAKE, and at most one STORY
 
-(His wording for the liquidation line: "A 3.8% price drop will liquidate the position at 6,842. Mark now is
-7,114." Keep the drop first, then the price, then the mark.)
+**TAKE** (always, type `TAKE`): the day's read from `market_read` + `bias`. Pick the strongest single angle,
+usually the flow that goes against the price, or the bias moving over the week.
 
-"4 whales" and "$13.1M" in A4 are `wallets_same_side_hl_xyz` and `same_side_usd_hl_xyz` (HL xyz only, so "on xyz").
+> Whales keep buying the $NVDA dip on Hyperliquid xyz.
+> Price -7.2% this week, they added $6.3M of longs. 12 wallets moved on it.
+> In the last 24h they went long $XYZ100 and $SNDK, and cut $SKHX shorts.
 
-A4, question hook:
-> Would you hold 48x on an index into the US open?
-> 4 whales on xyz do. $13.1M long $SP500, and the biggest $12.9M position liquidates at 6,842.
-> Price is 7,114.
+> Still a bullish lean on stocks. 58% long on Hyperliquid xyz, it was 61% a week ago.
+> Most of the money keeps going into $NVDA longs.
+> Overnight they added $XYZ100 and $SNDK longs and more $ANT shorts.
 
-## C: one wallet's story (pre-open, a story variant)
+**STORY** (only when it is strong, type `STORY`): one position or one wallet told as a moment.
+- From `stories.A`, when `drop_to_liq` is under 5%: stakes first.
+  > 6,751. That's where a $13.4M $SP500 long on Hyperliquid xyz gets liquidated.
+  > Mark is 6,927, 176 points away. At 49.5x.
+- From `stories.C`, when a theme or a leg moved hard (`price_since_entry`): pain or conviction, told plainly.
+  > A whale went 20x long a memory chip ETF at 60.25. It trades at 39.09 now.
+  > -$3.5M on $DRAM (Roundhill Memory ETF), and the wallet still holds $36.7M of stocks.
 
-From `stories.C`: one wallet, several stock legs, each with entry, now and open PnL (open PnL is fine here, it is
-the story). Hook on the theme of the legs when the legs share one and `meaning` confirms it (his favourite was
-the memory-chip hook: $DRAM, $SKHX, $MU). A crypto leg of the same wallet goes last, only when
-`crypto_legs_same_wallet` has it.
+  No closing line after the story.
 
-> One whale has $15.6M riding on memory chips and $7.1M short crypto.
-> Long $DRAM from 60.25, now 40.05. -$3.35M.
-> Long $SKHX (SK hynix) from 1,104.6, now 906.0. -$976k.
-> Long $MU from 752.6, now 758.3. +$34k.
+If nothing in `stories` clears that bar, send only the TAKE. One good post beats four average ones.
 
-Alternative opener: "$15.6M on memory chips, -$4.3M open." **No closing line after the last leg** (the old
-"We'll check both sides in tomorrow's brief" read as AI). A theme total ("$15.6M on memory chips") comes only
-from `stories.C.themes` (verified tickers); without a theme, lead with the biggest leg. A leg without `meaning`
-stays a bare cashtag and never joins a theme.
+## Intraday: FLOW, only when it changes the read
 
-## D: intraday, when a new Dashboard moment appears
+From `new_moments[0]` (already filtered: at least $250k, no hedge pairs). Type `FLOW`, `moment_key` set to the
+moment's `key`. Two lines: what happened, and where the book stands (`book_row`).
 
-From `new_moments[0]`: the same moment the Dashboard shows (`dashboard_head`, `dashboard_sub` are the site's
-own words, rewrite them in his voice), with the ticker's book row for context. 2 to 3 lines.
-
-> 2 wallets shorted $2.2M of $EWY in the last 24h, price -2.3%.
-> Next biggest add on xyz today is $CL, $387k of new longs.
-
-> $NVDA: 20 whales long, 2 short, $27.1M.
-
-Set `moment_key` on the post to the moment's `key`, so the next run does not post it again.
+> One wallet flipped $XYZ100 from $163k short to $1.1M long in a day.
+> 7 whales are long it now, 4 short. The money is on the long side, $4.5M.
