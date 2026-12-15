@@ -15,8 +15,9 @@ one file `sent.json` (last 7 days of sent moments), written by `brief.py send`.
 
 ## Owner setup (once)
 
-1. **Web on master**: hyperliquid_whales #281 (`X_BRIEF_KEY_REMOTE`) and #300 (the key also reads
-   `/api/dashboard` and `/api/xyz/positions/assets`). Railway `paper-portfolio-web` production: set
+1. **Web on master**: in the monorepo `dexi_scan_app` (folder `hyperliquid_whales/`), development
+   already has the old repo's #281 (`X_BRIEF_KEY_REMOTE`) and #300 (the key also reads
+   `/api/dashboard` and `/api/xyz/positions/assets`); they ship with the next master release. Railway `paper-portfolio-web` production: set
    `X_BRIEF_KEY_REMOTE` to a new random value of at least 24 characters (`openssl rand -hex 24`).
 2. **This folder on master** of `dexi_x_radar` (the task clones the default branch).
 3. **Cloud environment** (claude.ai/code, Environments, new environment "tradfi-brief"):
