@@ -117,6 +117,10 @@ class LintTest(unittest.TestCase):
              "The $SP500 longs we track run 48.7x on average.")
         self.assertEqual(brief.lint(self.drafts(t), self.facts), [])
 
+    def test_number_inside_a_ticker_name_passes(self):
+        t = "One whale is long $12.9M of $SP500 (S&P 500 index) on xyz."
+        self.assertEqual(brief.lint(self.drafts(t), self.facts), [])
+
     def test_invented_number_dash_and_phrase(self):
         p = brief.lint(self.drafts("One whale is long $13.5M of $SP500 — here's why. 24h"), self.facts)
         self.assertTrue(any("$13.5M" in x for x in p))

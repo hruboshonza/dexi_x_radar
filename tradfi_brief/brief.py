@@ -320,6 +320,9 @@ def build_facts(mode: str, src: dict, state: dict, today: str) -> dict:
         n_today = len(sent_today)
         facts["intraday_sent_today"] = n_today
         facts["new_moments"] = [] if n_today >= MAX_INTRADAY_PER_DAY else [shape_moment(m, by_t, F) for m in new[:2]]
+    for meaning in VERIFIED_TICKERS.values():  # "S&P 500 index": a name, printed with the cashtag, not data
+        for m in NUM_RE.finditer(meaning):
+            F.f(m.group(0))
     facts["allowed_numbers"] = sorted(F.numbers)
     return facts
 
