@@ -1,0 +1,11 @@
+{
+ "days": {
+  "2026-12-16": {
+   "moments": [
+    "crowd|perp:NVDA|short",
+    "whale|perp:SP500|long"
+   ],
+   "preopen": true
+  }
+ }
+}
