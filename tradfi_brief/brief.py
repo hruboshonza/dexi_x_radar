@@ -7,7 +7,7 @@ exist, whether a draft uses only those numbers, the Telegram call, and what was 
     python3 tradfi_brief/brief.py plan               preopen | intraday | off, from New York time
     python3 tradfi_brief/brief.py facts              writes tradfi_brief/out/facts.json for the current mode
     python3 tradfi_brief/brief.py lint  <drafts>     every number in a post must come from facts.json
-    python3 tradfi_brief/brief.py send  <drafts>     one Telegram message per post + one note, then records state
+    python3 tradfi_brief/brief.py send  <drafts>     the owner's note (Czech, facts), then each post alone, then state
 
 Environment: DEXISCAN_REMOTE_KEY (X_BRIEF_KEY_REMOTE on the web), TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID,
 optional DEXISCAN_BASE (default https://dexiscan.com), TRADFI_BRIEF_MODE (force a mode for a test run),
@@ -446,6 +446,19 @@ def _bare(s: str) -> str:
     return s.lstrip("+-").lstrip("$").rstrip("%xkMB").replace(",", "")
 
 
+def _unknown_numbers(text: str, allowed: set, allowed_bare: set) -> list[str]:
+    out = []
+    for m in NUM_RE.finditer(text):
+        tok = m.group(0).rstrip(",.")
+        core = tok.lstrip("+-")
+        if core in allowed or tok in allowed or _bare(tok) in allowed_bare:
+            continue
+        if re.fullmatch(r"\d{1,2}", core) and int(core) <= 24:
+            continue  # small counts and windows (24h, 7 days) are words, not data
+        out.append(tok)
+    return out
+
+
 def lint(drafts: dict, facts: dict) -> list[str]:
     allowed = set(facts.get("allowed_numbers") or [])
     allowed_bare = {_bare(a) for a in allowed}
@@ -466,14 +479,7 @@ def lint(drafts: dict, facts: dict) -> list[str]:
         for b in BANNED:
             if b in low:
                 problems.append(f"{tag}: banned phrase '{b}'")
-        for m in NUM_RE.finditer(t):
-            tok = m.group(0).rstrip(",.")
-            core = tok.lstrip("+-")
-            if core in allowed or tok in allowed or _bare(tok) in allowed_bare:
-                continue
-            if re.fullmatch(r"\d{1,2}", core) and int(core) <= 24:
-                continue  # small counts and windows (24h, 7 days) are words, not data
-            problems.append(f"{tag}: number '{tok}' is not in facts.json")
+        problems += [f"{tag}: number '{tok}' is not in facts.json" for tok in _unknown_numbers(t, allowed, allowed_bare)]
         if p.get("type") in ("B", "TAKE") and re.search(r"\bpnl\b|in the red|losing", low):
             problems.append(f"{tag}: the market read shows no open PnL of the whole book (owner 2026-12-14)")
         head = "\n".join(t.splitlines()[:2])
@@ -481,6 +487,14 @@ def lint(drafts: dict, facts: dict) -> list[str]:
             problems.append(f"{tag}: first two lines are {len(head)} chars, the point must land before 'Show more' (280)")
     if not (drafts.get("humanizer") or "").strip():
         problems.append("humanizer note is empty: write what the humanizer pass changed")
+    # the note's facts are read as data too (owner 2026-12-16): no number in them that facts.json lacks
+    note_facts = drafts.get("facts") or []
+    if not isinstance(note_facts, list) or not note_facts:
+        problems.append("facts is empty: list the numbers the posts rest on, one line each, in Czech")
+    else:
+        for line in note_facts:
+            problems += [f"facts: number '{tok}' is not in facts.json"
+                         for tok in _unknown_numbers(str(line), allowed, allowed_bare)]
     return problems
 
 
@@ -503,13 +517,26 @@ def telegram(text: str) -> None:
         raise SystemExit(f"Telegram: {e.reason} (is api.telegram.org allowed in the network settings?)") from None
 
 
+MODE_CZ = {"preopen": "před otevřením", "intraday": "během obchodování"}
+
+
 def note_text(drafts: dict, facts: dict) -> str:
-    types = " + ".join(p.get("type", "?") for p in drafts.get("posts") or [])
-    lines = [f"TradFi brief · {facts['mode']} · {facts['date_et']} · {types}",
-             f"data {facts.get('data_at') or '?'} · HL xyz + Lighter",
-             f"humanizer: {drafts.get('humanizer', '').strip()}"]
-    if drafts.get("checks"):
-        lines.append("check: " + drafts["checks"].strip())
+    """The owner's note (owner 2026-12-16): sent first, in Czech, facts behind the posts. Not for X."""
+    posts = drafts.get("posts") or []
+    types = " + ".join(p.get("type", "?") for p in posts)
+    n = len(posts)
+    lines = [f"📋 Poznámka, nepostovat · TradFi brief {MODE_CZ.get(facts['mode'], facts['mode'])} · "
+             f"{facts['date_et']} · {types}",
+             "Pod ní přijde 1 příspěvek na X, ke zkopírování." if n == 1 else
+             f"Pod ní {'přijdou' if n < 5 else 'přijde'} {n} {'příspěvky' if n < 5 else 'příspěvků'} na X, "
+             "každý zvlášť, ke zkopírování.",
+             "",
+             "Fakta:"]
+    lines += [f"• {str(f).strip()}" for f in drafts.get("facts") or []]
+    if (drafts.get("checks") or "").strip():
+        lines += ["", "Ověř: " + drafts["checks"].strip()]
+    lines += ["", f"data {facts.get('data_at') or '?'} · Hyperliquid xyz + Lighter",
+              f"humanizer: {drafts.get('humanizer', '').strip()}"]
     return "\n".join(lines)
 
 
@@ -553,18 +580,19 @@ def main(argv: list[str]) -> int:
             print("lint ok")
             return 0
         if os.environ.get("TRADFI_BRIEF_DRY"):
+            print("--- note\n" + note_text(drafts, facts))
             for p in drafts["posts"]:
                 print(f"--- {p.get('type')} ({len(p['text'])} chars)\n{p['text']}")
-            print("--- note\n" + note_text(drafts, facts))
             return 0
         state, parent = load_state()
         day = state.setdefault("days", {}).setdefault(facts["date_et"], {})
         if facts["mode"] == "preopen" and day.get("preopen"):
             print("pre-open brief already sent today: nothing sent")
             return 0
+        # the note first, then each post alone: the last messages are the clean posts he copies to X
+        telegram(note_text(drafts, facts))
         for p in drafts["posts"]:
             telegram(p["text"])
-        telegram(note_text(drafts, facts))
         keys = [p["moment_key"] for p in drafts["posts"] if p.get("moment_key")]
         if facts["mode"] == "preopen":
             # what the board already covered is not news at 9:30: D waits for a moment that appears later
