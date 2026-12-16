@@ -38,16 +38,23 @@ Work from the repository root. Use `python3`. Do every step in order and stop wh
 6. Save `tradfi_brief/out/drafts.json`:
    ```json
    {"posts": [{"type": "TAKE", "text": "...", "moment_key": null}],
+    "facts": ["$NVDA: za 24h zavřeno $21.8M longů, nových shortů málo (Hyperliquid xyz)", "..."],
     "humanizer": "what the pass changed",
-    "checks": "optional: one line he should check before posting"}
+    "checks": "optional, in Czech: one thing he must confirm before posting"}
    ```
+   - `posts[].text` is exactly what he pastes into X: the post and nothing else, no label, no type, no comment.
+   - `facts`: for his note, in Czech, 3 to 6 lines, each one number a post rests on with what it is and where it
+     is measured. Numbers only from `allowed_numbers`, like the posts.
+   - `checks`: only when he really has to confirm something. A claim you cannot confirm from facts.json does not
+     go into a post with a check next to it: leave the line out of the post.
 
 7. `python3 tradfi_brief/brief.py lint tradfi_brief/out/drafts.json`
    - Fix every line it reports and run it again until it prints `lint ok`. Never work around it (no rounding a
      number differently, no spelling a number out to dodge the check).
 
 8. `python3 tradfi_brief/brief.py send tradfi_brief/out/drafts.json`
-   - It sends one Telegram message per post plus a short note, and records what was sent.
+   - It sends his note first (Czech: facts, checks), then each post as its own message, ready to copy, and
+     records what was sent.
    - Reply with the posts as sent and the command's last line.
 
 Never print, echo or write down the environment variables (DEXISCAN_REMOTE_KEY, TELEGRAM_BOT_TOKEN,

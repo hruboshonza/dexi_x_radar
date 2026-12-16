@@ -139,8 +139,14 @@ class LintTest(unittest.TestCase):
     def setUp(self):
         self.facts = brief.build_facts("preopen", SRC, {"days": {}}, "2026-12-14")
 
-    def drafts(self, text, typ="A", humanizer="cut a closer"):
-        return {"posts": [{"type": typ, "text": text}], "humanizer": humanizer}
+    def drafts(self, text, typ="A", humanizer="cut a closer", facts=("$SP500 long $12.9M, likvidace 6,834",)):
+        return {"posts": [{"type": typ, "text": text}], "humanizer": humanizer, "facts": list(facts)}
+
+    def test_note_facts_are_required_and_checked(self):
+        p = brief.lint(self.drafts("One whale is long $12.9M of $SP500 on xyz.", facts=()), self.facts)
+        self.assertTrue(any("facts is empty" in x for x in p))
+        p = brief.lint(self.drafts("One whale is long $12.9M of $SP500 on xyz.", facts=("long $99.9M",)), self.facts)
+        self.assertEqual(p, ["facts: number '$99.9M' is not in facts.json"])
 
     def test_clean_post_passes(self):
         t = ("One whale is long $12.9M of $SP500 on xyz.\nA 3.7% drop liquidates it at 6,834. Mark is 7,096 now.\n"
@@ -172,8 +178,12 @@ class LintTest(unittest.TestCase):
 class NoteTest(unittest.TestCase):
     def test_note(self):
         f = brief.build_facts("intraday", SRC, {"days": {}}, "2026-12-14")
-        n = brief.note_text({"posts": [{"type": "D", "text": "x"}], "humanizer": "nothing changed: checked closers"}, f)
-        self.assertIn("TradFi brief · intraday · 2026-12-14 · D", n)
+        n = brief.note_text({"posts": [{"type": "FLOW", "text": "x"}], "humanizer": "nothing changed: checked closers",
+                             "facts": ["$NVDA: 2 peněženky zavřely longy"], "checks": "stejná peněženka?"}, f)
+        self.assertTrue(n.startswith("📋 Poznámka, nepostovat · TradFi brief během obchodování · 2026-12-14 · FLOW"))
+        self.assertIn("Pod ní přijde 1 příspěvek na X", n)
+        self.assertIn("• $NVDA: 2 peněženky zavřely longy", n)
+        self.assertIn("Ověř: stejná peněženka?", n)
         self.assertIn("humanizer: nothing changed", n)
 
 

@@ -69,6 +69,22 @@ Why it works: line 1 is a take with a direction ("keep buying the dip"), line 2 
 money, line 3 lists the rest of the day plainly, and the $ANT angle ends on a true joke. Each claim is in the
 facts: "keep" holds because the 7d and the 24h flow on $NVDA both went into a falling price.
 
+Approved and posted by the owner on his account (2026-12-16). The cloud draft that day was a report again: three
+numbers in a row (a dollar figure and the book going 61% to 47%), a line with no fact ("A few wallets still
+added..."), and a STORY line nobody could confirm. This is what he posted instead:
+
+> Whales are getting out of $NVDA on Hyperliquid xyz.
+> $21.8M of longs closed in 24h, almost no new shorts.
+> The $ANT pump keeps getting shorted. 15 wallets short, the 2 longs hold $34k between them :)
+
+Why it works: one read per angle, one or two numbers each, every line carries a fact, the $ANT joke is true.
+
+Rules that came out of it:
+- Each angle carries at most two numbers. The bias move goes into the post only when it is the angle itself.
+- Every line has a fact (a number, a ticker with what was done, a count). A line that only says "some wallets
+  did something too" goes.
+- A post never carries a claim you could not confirm from facts.json, with or without a check in the note.
+
 Another shape for a quieter day:
 
 > Still a bullish lean on stocks. 58% long on Hyperliquid xyz, it was 61% a week ago.
@@ -84,6 +100,10 @@ Another shape for a quieter day:
   > -$3.5M on $DRAM (Roundhill Memory ETF), and the wallet still holds $36.7M of stocks.
 
   No closing line after the story.
+
+  A STORY uses only the fields of its own `stories` entry. Never join it with a dashboard moment or another
+  wallet's numbers: `stories.A` carries no wallet address, so "the wallet added $2.4M" cannot be confirmed and
+  stays out (2026-12-16).
 
 If nothing in `stories` clears that bar, send only the TAKE. One good post beats four average ones.
 
