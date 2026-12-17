@@ -8,6 +8,16 @@
     "whale|perp:XYZ100|short"
    ],
    "preopen": true
+  },
+  "2026-12-17": {
+   "moments": [
+    "against|perp:SOXL|short",
+    "flip|perp:ANT|long",
+    "whale|perp:NVDA|long",
+    "whale|perp:SP500|long",
+    "whale|perp:XYZ100|long"
+   ],
+   "preopen": true
   }
  }
 }
