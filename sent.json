@@ -18,6 +18,14 @@
     "whale|perp:XYZ100|long"
    ],
    "preopen": true
+  },
+  "2026-12-18": {
+   "moments": [
+    "crowd|perp:ANT|short",
+    "crowd|perp:NVDA|short",
+    "whale|perp:XYZ100|short"
+   ],
+   "preopen": true
   }
  }
 }
