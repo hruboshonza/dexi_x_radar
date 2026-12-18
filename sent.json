@@ -23,6 +23,7 @@
    "moments": [
     "crowd|perp:ANT|short",
     "crowd|perp:NVDA|short",
+    "crowd|perp:XYZ100|short",
     "whale|perp:XYZ100|short"
    ],
    "preopen": true
