@@ -30,7 +30,8 @@
   },
   "2026-12-21": {
    "moments": [
-    "crowd|perp:ANT|long"
+    "crowd|perp:ANT|long",
+    "whale|perp:SP500|short"
    ],
    "preopen": true
   }
