@@ -29,7 +29,9 @@
    "preopen": true
   },
   "2026-12-21": {
-   "moments": [],
+   "moments": [
+    "crowd|perp:ANT|long"
+   ],
    "preopen": true
   }
  }
