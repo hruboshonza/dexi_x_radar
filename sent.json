@@ -34,6 +34,14 @@
     "whale|perp:SP500|short"
    ],
    "preopen": true
+  },
+  "2026-12-22": {
+   "moments": [
+    "crowd|perp:ANT|long",
+    "whale|perp:SOXS@hyperliquid:xyz|short",
+    "whale|perp:SP500|short"
+   ],
+   "preopen": true
   }
  }
 }
