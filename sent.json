@@ -43,6 +43,12 @@
     "whale|perp:SP500|short"
    ],
    "preopen": true
+  },
+  "2026-12-23": {
+   "moments": [
+    "crowd|perp:ANT|long"
+   ],
+   "preopen": true
   }
  }
 }
