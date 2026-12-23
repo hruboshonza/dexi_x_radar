@@ -46,6 +46,7 @@
   },
   "2026-12-23": {
    "moments": [
+    "against|perp:ANT|short",
     "crowd|perp:ANT|long",
     "whale|perp:SP500|long"
    ],
