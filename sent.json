@@ -52,6 +52,13 @@
     "whale|perp:XYZ100|long"
    ],
    "preopen": true
+  },
+  "2026-12-24": {
+   "moments": [
+    "against|perp:ANT|short",
+    "whale|perp:NVDA|long"
+   ],
+   "preopen": true
   }
  }
 }
