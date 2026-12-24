@@ -57,7 +57,8 @@
    "moments": [
     "against|perp:ANT|short",
     "whale|perp:NVDA|long",
-    "whale|perp:SP500|short"
+    "whale|perp:SP500|short",
+    "whale|perp:STRC|short"
    ],
    "preopen": true
   }
