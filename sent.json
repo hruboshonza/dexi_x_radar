@@ -56,7 +56,8 @@
   "2026-12-24": {
    "moments": [
     "against|perp:ANT|short",
-    "whale|perp:NVDA|long"
+    "whale|perp:NVDA|long",
+    "whale|perp:SP500|short"
    ],
    "preopen": true
   }
