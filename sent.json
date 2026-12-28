@@ -55,6 +55,7 @@
   },
   "2026-12-28": {
    "moments": [
+    "against|perp:NATGAS|long",
     "whale|perp:NATGAS|long",
     "whale|perp:SKHX|short",
     "whale|perp:SOXL|long"
