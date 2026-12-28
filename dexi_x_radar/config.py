@@ -46,15 +46,15 @@ class Settings:
     timezone: str = "Europe/Prague"
     # Drafts inside the service (Claude API); off while ANTHROPIC_API_KEY is empty.
     anthropic_api_key: str = ""
-    draft_model: str = "claude-opus-5-5"
+    draft_model: str = "claude-sonnet-5-6"
     triage_model: str = "claude-haiku-5-5"
-    draft_effort: str = "high"
+    draft_effort: str = "medium"
     draft_daily_budget_usd: float = 5.0
     draft_check_seconds: int = 60
     humanizer_file: Path = ROOT / "prompts" / "humanizer" / "SKILL.md"
     voice_file: Path = ROOT / "prompts" / "voice" / "SKILL.md"
     # The insight reply (N): a cheaper model searches the web for one fact worth adding. "off" disables.
-    note_model: str = "claude-sonnet-5-5"
+    note_model: str = "claude-sonnet-5-6"
     note_searches: int = 2
     # A post older than this reaches the phone without a sound and marked late (replies lose reach fast).
     late_after_minutes: int = 60
@@ -112,14 +112,14 @@ def load_settings(env: dict | None = None) -> Settings:
         quiet_hours=get("QUIET_HOURS", "22-6"),
         timezone=get("TIMEZONE", "Europe/Prague"),
         anthropic_api_key=get("ANTHROPIC_API_KEY"),
-        draft_model=get("DRAFT_MODEL", "claude-opus-5-5"),
+        draft_model=get("DRAFT_MODEL", "claude-sonnet-5-6"),
         triage_model=get("TRIAGE_MODEL", "claude-haiku-5-5"),
-        draft_effort=get("DRAFT_EFFORT", "high"),
+        draft_effort=get("DRAFT_EFFORT", "medium"),
         draft_daily_budget_usd=float(get("DRAFT_DAILY_BUDGET_USD", "5")),
         draft_check_seconds=int(get("DRAFT_CHECK_SECONDS", "60")),
         humanizer_file=path("HUMANIZER_FILE", "prompts/humanizer/SKILL.md"),
         voice_file=path("VOICE_FILE", "prompts/voice/SKILL.md"),
-        note_model=get("NOTE_MODEL", "claude-sonnet-5-5"),
+        note_model=get("NOTE_MODEL", "claude-sonnet-5-6"),
         note_searches=int(get("NOTE_SEARCHES", "2")),
         late_after_minutes=int(get("LATE_AFTER_MINUTES", "60")),
     )

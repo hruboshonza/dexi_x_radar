@@ -80,9 +80,9 @@ playbook review happens.
 
 Set `ANTHROPIC_API_KEY` and the service drafts by itself, with no PC and no loop. About a
 minute after a post is queued (`DRAFT_CHECK_SECONDS`), `TRIAGE_MODEL` (Haiku) decides whether
-it is worth a reply and whether a web search could add a fact. If so, `NOTE_MODEL` (Sonnet 5.5,
+it is worth a reply and whether a web search could add a fact. If so, `NOTE_MODEL` (Sonnet 5.6,
 low effort, at most `NOTE_SEARCHES` searches) looks for one or two facts with sources for the
-insight reply N. Then one call to `DRAFT_MODEL` (Opus 5.5 by default) with `PLAYBOOK.md`, your
+insight reply N. Then one call to `DRAFT_MODEL` (Sonnet 5.6 by default) with `PLAYBOOK.md`, your
 voice skill (`prompts/voice/`), the humanizer skill (`prompts/humanizer/`), the x-brief, Whale
 Radar for any wallet in the post, the research, its images, your latest own replies with their
 reach, and the replies that got the most reach. The drafts go through the same
@@ -188,13 +188,13 @@ cp .env.example .env     # then fill it in
 | `DEXISCAN_BASE_URL`, `X_BRIEF_KEY`, `API_READ_KEY` | no | DexiScan data for drafts (read-only keys) |
 | `QUIET_HOURS`, `TIMEZONE` | no (`22-6`, `Europe/Prague`) | no polling and no drafting in these hours; `off` disables |
 | `ANTHROPIC_API_KEY` | no | drafts inside the service (mode C) |
-| `DRAFT_MODEL`, `TRIAGE_MODEL` | no (`claude-opus-5-5`, `claude-haiku-5-5`) | models for mode C |
-| `DRAFT_EFFORT` | no (`high`) | effort of the drafting call |
+| `DRAFT_MODEL`, `TRIAGE_MODEL` | no (`claude-sonnet-5-6`, `claude-haiku-5-5`) | models for mode C |
+| `DRAFT_EFFORT` | no (`medium`) | effort of the drafting call |
 | `DRAFT_DAILY_BUDGET_USD` | no (5) | mode C stops for the day at this spend |
 | `DRAFT_CHECK_SECONDS` | no (60) | how often mode C looks for pending posts |
 | `HUMANIZER_FILE` | no (`prompts/humanizer/SKILL.md`) | the humanizer skill mode C checks with |
 | `VOICE_FILE` | no (`prompts/voice/SKILL.md`) | the voice skill mode C writes in |
-| `NOTE_MODEL` | no (`claude-sonnet-5-5`) | web research for the insight reply N; `off` disables it |
+| `NOTE_MODEL` | no (`claude-sonnet-5-6`) | web research for the insight reply N; `off` disables it |
 | `NOTE_SEARCHES` | no (2) | web searches per post at most |
 | `LATE_AFTER_MINUTES` | no (60) | older posts reach the phone silently, marked late |
 | `VOICE_SKILL_SOURCE` | no | `sync-voice` only: the skill file, when it isn't under `~/.claude/skills/synced` |
@@ -264,7 +264,7 @@ that header (the server is stateless and does not need it). Fixes:
 | X API reads | $0.005 per post from the watchlist; owned reads $0.001. About $15-45/month for 20-30 accounts, depending on how much they post |
 | Telegram | free |
 | Drafts, mode A or B | included in your Claude subscription |
-| Drafts, inside the service | Anthropic API per token: about $0.20 a drafted post on Opus 5.5, half on Sonnet 5.5; capped by `DRAFT_DAILY_BUDGET_USD` |
+| Drafts, inside the service | Anthropic API per token: about $0.10 a drafted post on Sonnet, double on Opus (estimate from the 5.5 models, same token prices); capped by `DRAFT_DAILY_BUDGET_USD` |
 | Railway (optional) | one small container and a 1 GB volume |
 
 ## Safety

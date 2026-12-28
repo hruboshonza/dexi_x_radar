@@ -608,7 +608,7 @@ class QuietHoursTest(unittest.TestCase):
 
 
 class FakeAnthropic:
-    """Answers each create() with the next canned JSON and records the request."""
+    """Answers each create() with the next canned JSON, or (stop_reason, JSON), and records the request."""
 
     def __init__(self, *answers):
         self.answers = list(answers)
@@ -619,12 +619,13 @@ class FakeAnthropic:
     async def create(self, **kwargs):
         self.calls.append(kwargs)
         answer = self.answers.pop(0)
+        stop, answer = answer if isinstance(answer, tuple) else ("end_turn", answer)
         searches = types.SimpleNamespace(web_search_requests=2) if kwargs.get("tools") else None
         usage = types.SimpleNamespace(input_tokens=1000, output_tokens=500, cache_creation_input_tokens=0,
                                       cache_read_input_tokens=0, server_tool_use=searches)
         content = [types.SimpleNamespace(type="thinking", thinking=""),
                    types.SimpleNamespace(type="text", text=json.dumps(answer))]
-        return types.SimpleNamespace(content=content, stop_reason="end_turn", usage=usage, model=kwargs["model"])
+        return types.SimpleNamespace(content=content, stop_reason=stop, usage=usage, model=kwargs["model"])
 
 
 class FakeDexi:
@@ -653,7 +654,8 @@ class DrafterTest(unittest.TestCase):
         self.store = Store(":memory:")
         self.store.insert_post(make_post("1", text="Whales are buying the dip", addresses=["0xabc"]))
         self.settings = load_settings({"DB_PATH": ":memory:", "QUIET_HOURS": "off", "DRAFT_DAILY_BUDGET_USD": "5",
-                                       "DRAFT_MODEL": "claude-opus-5-5", "TRIAGE_MODEL": "claude-haiku-5-5"})
+                                       "DRAFT_MODEL": "claude-sonnet-5-6", "TRIAGE_MODEL": "claude-haiku-5-5",
+                                       "NOTE_MODEL": "claude-sonnet-5-6", "DRAFT_EFFORT": "medium"})
         self.dexi = FakeDexi()
         self.tools = RadarTools(self.settings, self.store, None, dexi=self.dexi)
 
@@ -670,7 +672,8 @@ class DrafterTest(unittest.TestCase):
         triage, draft = self.client.calls
         self.assertEqual(triage["model"], "claude-haiku-5-5")
         self.assertNotIn("fallbacks", triage, "Haiku has no server-side fallback")
-        self.assertEqual(draft["model"], "claude-opus-5-5")
+        self.assertEqual(draft["model"], "claude-sonnet-5-6")
+        self.assertEqual(draft["output_config"]["effort"], "medium")
         self.assertEqual(draft["fallbacks"], "default")
         system = draft["system"][0]["text"]
         self.assertIn("# Reply playbook", system)
@@ -679,8 +682,8 @@ class DrafterTest(unittest.TestCase):
         user = " ".join(b.get("text", "") for b in draft["messages"][0]["content"])
         self.assertIn("13.9", user, "the x-brief goes with the post")
         self.assertIn("0xabc", user, "Whale Radar for the wallet in the post")
-        # 2 calls x (1000 in, 500 out): Haiku $0.00035 + Opus $0.014
-        self.assertAlmostEqual(drafter.spent_today(), 0.01435, places=6)
+        # 2 calls x (1000 in, 500 out): Haiku $0.00035 + Sonnet $0.007
+        self.assertAlmostEqual(drafter.spent_today(), 0.00735, places=6)
 
     def test_research_feeds_the_insight_and_its_source_reaches_the_note(self):
         with_n = {**DRAFTED, "insight": "Strive bought $511M of $BTC on Nov 3, a spot bid under this dip.",
@@ -688,14 +691,43 @@ class DrafterTest(unittest.TestCase):
         drafter = self.drafter({**REPLY, "research": True}, FINDINGS, with_n)
         self.assertEqual(asyncio.run(drafter.run_once()), {"1": "drafted"})
         triage, research, draft = self.client.calls
-        self.assertEqual(research["model"], "claude-sonnet-5-5")
+        self.assertEqual(research["model"], "claude-sonnet-5-6")
         self.assertEqual(research["tools"], [{"type": "web_search_20260209", "name": "web_search", "max_uses": 2}])
         self.assertEqual(research["output_config"], {"effort": "low"})
         self.assertIn("example.com/strive", draft["messages"][0]["content"][-1]["text"], "findings go to the drafter")
         self.assertEqual([d["label"] for d in self.store.latest_drafts("1")], ["A", "B", "N", "G"])
         self.assertTrue(self.store.post("1")["note"].endswith("· N: https://example.com/strive"))
-        # Haiku $0.00035 + Sonnet $0.007 + 2 searches $0.02 + Opus $0.014
-        self.assertAlmostEqual(drafter.spent_today(), 0.04135, places=6)
+        # Haiku $0.00035 + Sonnet $0.007 + 2 searches $0.02 + Sonnet $0.007
+        self.assertAlmostEqual(drafter.spent_today(), 0.03435, places=6)
+
+    def test_a_twice_paused_search_keeps_every_earlier_turn(self):
+        # The 5.6 models answer 400 when a turn before a thinking block is gone.
+        drafter = self.drafter({**REPLY, "research": True}, ("pause_turn", "one"), ("pause_turn", "two"), FINDINGS, DRAFTED)
+        self.assertEqual(asyncio.run(drafter.run_once()), {"1": "drafted"})
+        _, first, second, third, draft = self.client.calls
+        self.assertEqual([len(c["messages"]) for c in (first, second, third)], [1, 2, 3])
+        self.assertEqual(third["messages"][:2], second["messages"])
+        self.assertIn("example.com/strive", draft["messages"][0]["content"][-1]["text"])
+
+    def test_an_answer_that_broke_the_schema_is_dropped_and_sent_once_more(self):
+        drafter = self.drafter(REPLY, ("schema_enforcement_failed", {}), DRAFTED)
+        self.assertEqual(asyncio.run(drafter.run_once()), {"1": "drafted"})
+        _, first, second = self.client.calls
+        self.assertEqual(first["messages"], second["messages"])
+        self.assertAlmostEqual(drafter.spent_today(), 0.01435, places=6, msg="the dropped answer is billed too")
+
+    def test_other_early_stops_fail_the_draft(self):
+        for stops in (["schema_enforcement_failed"] * 2, ["max_tokens"], ["model_context_window_exceeded"]):
+            with self.subTest(stops=stops):
+                drafter = self.drafter(REPLY, *[(s, DRAFTED) for s in stops])
+                self.assertEqual(asyncio.run(drafter.run_once()), {"1": "failed"})
+                self.assertEqual(self.client.answers, [])
+
+    def test_every_default_model_has_a_price(self):
+        from dexi_x_radar.config import Settings
+        from dexi_x_radar.drafter import PRICES
+        for model in (Settings.draft_model, Settings.triage_model, Settings.note_model):
+            self.assertIn(model, PRICES)
 
     def test_failed_research_still_drafts(self):
         drafter = self.drafter({**REPLY, "research": True}, "no json here", DRAFTED)

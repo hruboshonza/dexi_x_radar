@@ -25,7 +25,9 @@ log = logging.getLogger(__name__)
 
 # USD per million tokens: input, output, cache read. A cache write bills 1.25x input.
 PRICES = {
+    "claude-opus-5-6": (4.00, 20.00, 0.20),
     "claude-opus-5-5": (4.00, 20.00, 0.20),
+    "claude-sonnet-5-6": (2.00, 10.00, 0.10),
     "claude-sonnet-5-5": (2.00, 10.00, 0.10),
     "claude-haiku-5-5": (0.10, 0.50, 0.01),
 }
@@ -38,6 +40,7 @@ RETRY_AFTER_SECONDS = 300
 MAX_IMAGES = 4
 MAX_ADDRESSES = 3
 MAX_FINDINGS = 2
+MAX_SENDS = 2  # a request whose answer broke the JSON schema is valid, so it is sent once more
 MAX_CONTINUATIONS = 2  # a web-search turn can pause; resume it this many times at most
 
 TRIAGE_SCHEMA = {
@@ -115,6 +118,8 @@ How it sounds: the voice skill below is how the owner writes on X; write every d
 tells, rewrite, check that no fact or number was added or lost) and return only the final text.
 The playbook says what each draft carries. On a reply, the playbook wins over the voice skill, and
 the owner's own replies win over both.
+
+Length: aim for about 200 characters a draft. Over 280 it is rejected.
 
 Return JSON:
 - drafts: [A, B]. A is the data reply, B the short human reaction (see the playbook).
@@ -256,7 +261,7 @@ class Drafter:
                 self._charge(self.s.note_model, resp.usage)
                 if resp.stop_reason != "pause_turn":
                     break
-                messages = [question, {"role": "assistant", "content": resp.content}]
+                messages = messages + [{"role": "assistant", "content": resp.content}]
             text = "".join(b.text for b in resp.content if b.type == "text")
             findings = _last_json(text).get("findings") or []
         except Exception as exc:
@@ -332,13 +337,17 @@ class Drafter:
             raise DraftError("daily budget reached")
         kwargs = {"model": model, "max_tokens": max_tokens, "system": system, "messages": messages,
                   "output_config": {"effort": effort, "format": {"type": "json_schema", "schema": schema}}}
-        if model.startswith("claude-haiku"):
-            # Haiku has no server-side fallback model.
-            resp = await self.client.messages.create(**kwargs)
-        else:
-            resp = await self.client.beta.messages.create(betas=[FALLBACK_BETA], fallbacks="default", **kwargs)
-        self._charge(model, resp.usage)
-        if resp.stop_reason in ("refusal", "max_tokens"):
+        for _ in range(MAX_SENDS):
+            if model.startswith("claude-haiku"):
+                # Haiku has no server-side fallback model.
+                resp = await self.client.messages.create(**kwargs)
+            else:
+                resp = await self.client.beta.messages.create(betas=[FALLBACK_BETA], fallbacks="default", **kwargs)
+            self._charge(model, resp.usage)
+            if resp.stop_reason != "schema_enforcement_failed" or self._over_budget():
+                break
+        # The JSON is only sure to be whole and to match the schema after end_turn.
+        if resp.stop_reason != "end_turn":
             raise DraftError(f"{model} stopped: {resp.stop_reason}")
         return resp
 
