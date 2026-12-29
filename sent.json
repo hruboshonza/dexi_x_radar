@@ -56,7 +56,8 @@
    "moments": [
     "whale|perp:NATGAS|long",
     "whale|perp:NVDA|long",
-    "whale|perp:SKHX|long"
+    "whale|perp:SKHX|long",
+    "whale|perp:SP500|short"
    ],
    "preopen": true
   }
