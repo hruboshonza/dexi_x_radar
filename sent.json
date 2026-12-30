@@ -54,7 +54,8 @@
   },
   "2026-12-30": {
    "moments": [
-    "whale|perp:NVDA|short"
+    "whale|perp:NVDA|short",
+    "whale|perp:SNDK|long"
    ],
    "preopen": true
   }
