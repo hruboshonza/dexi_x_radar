@@ -1,12 +1,5 @@
 {
  "days": {
-  "2026-12-21": {
-   "moments": [
-    "crowd|perp:ANT|long",
-    "whale|perp:SP500|short"
-   ],
-   "preopen": true
-  },
   "2026-12-22": {
    "moments": [
     "against|perp:SOXS|short",
@@ -57,6 +50,16 @@
     "whale|perp:NVDA|short",
     "whale|perp:SNDK|long",
     "whale|perp:SP500|long",
+    "whale|perp:XYZ100|long"
+   ],
+   "preopen": true
+  },
+  "2026-12-31": {
+   "moments": [
+    "against|perp:SHAZ|long",
+    "against|perp:SOXL|long",
+    "whale|perp:SP500|long",
+    "whale|perp:SPY|short",
     "whale|perp:XYZ100|long"
    ],
    "preopen": true
